@@ -6,600 +6,444 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MyOS" />
-  <title>MyOS 專屬迷你 iPhone</title>
+  <title>MyOS · 迷你雲手機</title>
   <style>
+    :root {
+      --wallpaper: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #090d16 100%);
+      --glass: rgba(255, 255, 255, 0.14);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text: #ffffff;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", sans-serif;
-      background: #111;
-      display: flex; justify-content: center; align-items: center;
+      color: var(--text);
       overflow: hidden;
+      background: #000;
+    }
+
+    /* Wallpaper Layer */
+    .wallpaper {
+      position: fixed; inset: 0;
+      background: var(--wallpaper);
+      background-size: cover;
+      background-position: center;
+      transition: background 0.4s ease;
+      z-index: 0;
+    }
+    .wallpaper-dim {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.22);
+      z-index: 1;
+      pointer-events: none;
     }
 
     .phone {
-      width: 100%; height: 100%;
-      max-width: 430px; max-height: 932px;
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(160deg, #1d3557 0%, #457b9d 40%, #a8dadc 100%);
-      color: #fff;
+      position: relative; z-index: 2;
+      height: 100%; max-width: 480px; margin: 0 auto;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 20px);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 8px;
+    }
+    .clock-widget {
       display: flex; flex-direction: column;
     }
-
-    @media (min-width: 500px) {
-      .phone {
-        height: 92vh;
-        border-radius: 44px;
-        border: 8px solid #222;
-        box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-      }
+    .big-time {
+      font-size: 38px; font-weight: 700; letter-spacing: -0.5px;
+      line-height: 1.05; text-shadow: 0 2px 12px rgba(0,0,0,0.35);
+      font-variant-numeric: tabular-nums;
+    }
+    .small-date {
+      font-size: 13px; opacity: 0.85; margin-top: 4px;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.4);
     }
 
-    /* Status Bar */
-    .status-bar {
-      height: 44px;
-      padding: 12px 24px 0;
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 14px; font-weight: 600;
-      z-index: 10;
-    }
-    .status-right { display: flex; gap: 10px; align-items: center; }
-    .status-icons { display: flex; gap: 6px; align-items: center; font-size: 12px; }
-
-    .edit-toggle {
-      background: rgba(255,255,255,0.22);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.35);
-      color: #fff;
-      font-size: 12px; font-weight: 600;
-      padding: 4px 12px;
-      border-radius: 999px;
+    .top-btns { display: flex; gap: 8px; }
+    .glass-pill {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      color: #fff; border-radius: 999px;
+      padding: 7px 12px; font-size: 12px; font-weight: 600;
       cursor: pointer;
     }
-    .edit-toggle.active {
-      background: #fff;
-      color: #1d3557;
-    }
+    .glass-pill:active { transform: scale(0.94); }
 
-    /* Home Screen Grid */
-    .home {
+    /* App Grid */
+    .grid {
       flex: 1;
-      padding: 26px 22px 136px;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 26px 14px;
       align-content: start;
+      gap: 20px 14px;
+      padding-top: 28px;
       overflow-y: auto;
     }
 
     .app-item {
-      position: relative;
       display: flex; flex-direction: column; align-items: center; gap: 7px;
-      cursor: pointer;
-    }
-    .app-icon {
-      width: 62px; height: 62px;
-      border-radius: 16px;
-      display: grid; place-items: center;
-      font-size: 30px;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.22);
-      transition: transform 0.15s;
+      cursor: pointer; position: relative;
     }
     .app-item:active .app-icon { transform: scale(0.9); }
+    .app-icon {
+      width: 62px; height: 62px; border-radius: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      display: grid; place-items: center;
+      font-size: 30px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease;
+    }
     .app-name {
-      font-size: 11px; font-weight: 500;
-      text-align: center;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      font-size: 12px; font-weight: 500; text-align: center;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       max-width: 72px;
     }
+    .del-badge {
+      position: absolute; top: -5px; right: 4px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #ef4444; color: #fff; font-size: 11px; font-weight: 800;
+      display: none; place-items: center; border: 1.5px solid #fff;
+    }
+    .editing .del-badge { display: grid; }
 
-    /* Edit Mode Jiggle & Controls */
-    @keyframes jiggle {
-      0% { transform: rotate(-1.5deg); }
-      50% { transform: rotate(1.5deg); }
-      100% { transform: rotate(-1.5deg); }
-    }
-    .editing .app-item.movable .app-icon {
-      animation: jiggle 0.28s infinite ease-in-out;
-    }
-    .delete-badge {
-      display: none;
-      position: absolute; top: -7px; right: 2px;
-      width: 22px; height: 22px;
-      border-radius: 50%;
-      background: rgba(239, 68, 68, 0.95);
-      color: #fff;
-      border: 2px solid #fff;
-      font-size: 13px; font-weight: 700;
-      line-height: 1;
-      place-items: center;
-      cursor: pointer;
-      z-index: 5;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    }
-    .editing .app-item.movable .delete-badge { display: grid; }
-
-    .move-controls {
-      display: none;
-      gap: 4px;
-      margin-top: 2px;
-    }
-    .editing .app-item.movable .move-controls { display: flex; }
-    .move-btn {
-      width: 24px; height: 20px;
-      border-radius: 6px;
-      border: none;
-      background: rgba(255,255,255,0.28);
-      color: #fff;
-      font-size: 11px; font-weight: 700;
-      cursor: pointer;
-      padding: 0;
-    }
-    .move-btn:disabled { opacity: 0.3; cursor: default; }
-
-    /* Add Button */
-    .add-icon {
-      background: rgba(255,255,255,0.22);
-      backdrop-filter: blur(10px);
-      border: 1.5px dashed rgba(255,255,255,0.7);
-      font-size: 28px;
-    }
-
-    /* Page Dots */
-    .page-dots {
-      position: absolute;
-      bottom: 112px; left: 0; right: 0;
-      display: flex; justify-content: center; gap: 8px;
-      z-index: 10;
-    }
-    .dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.38);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .dot.active {
-      background: #fff;
-      transform: scale(1.25);
-    }
-
-    /* Dock */
+    /* Bottom Dock */
     .dock {
-      position: absolute;
-      bottom: 20px; left: 16px; right: 16px;
-      height: 82px;
-      background: rgba(255,255,255,0.22);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border-radius: 28px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      padding: 12px 16px;
       display: flex; justify-content: space-around; align-items: center;
-      padding: 0 12px;
-      z-index: 10;
+      margin-bottom: 6px;
     }
-    .dock .app-item { gap: 0; }
-    .dock .app-name, .dock .delete-badge, .dock .move-controls { display: none !important; }
-
-    /* Home Indicator */
-    .home-bar-wrap {
-      position: absolute; bottom: 6px; left: 0; right: 0;
-      display: flex; justify-content: center; z-index: 40;
-      cursor: pointer; padding: 6px 0;
+    .dock-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: transparent; border: none; color: #fff;
+      font-size: 11px; cursor: pointer;
     }
-    .home-bar {
-      width: 130px; height: 5px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.85);
+    .dock-ico {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: rgba(255,255,255,0.14);
+      display: grid; place-items: center; font-size: 21px;
     }
 
-    /* App Viewer Overlay (Multi-iframe Keep Alive) */
-    .viewer {
-      position: absolute; inset: 0;
-      background: #fff;
-      display: flex; flex-direction: column;
-      transform: translateY(100%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 30;
+    /* App Window (Keep-Alive Iframes) */
+    .app-window {
+      position: fixed; inset: 0; z-index: 30;
+      background: #0b1021;
+      display: none; flex-direction: column;
     }
-    .viewer.open { transform: translateY(0); }
-    .viewer-header {
-      height: 44px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 12px;
-      color: #0f172a; font-size: 14px; font-weight: 600;
-      flex-shrink: 0;
+    .app-window.open { display: flex; }
+    .win-bar {
+      height: 46px; padding: 0 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 700;
     }
-    .back-btn {
-      border: none; background: transparent;
-      color: #0f766e; font-size: 14px; font-weight: 700;
-      cursor: pointer; padding: 6px 8px;
+    .win-btn {
+      background: transparent; border: none; color: #38bdf8;
+      font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 6px;
     }
-    .frames-wrap {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      height: 100%;
-      background: #fff;
+    .iframe-pool { flex: 1; position: relative; width: 100%; height: 100%; }
+    .iframe-pool iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border: none; display: none;
     }
-    .app-frame {
-      position: absolute;
-      inset: 0;
-      border: none;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .app-frame.active {
-      opacity: 1;
-      pointer-events: auto;
-      z-index: 2;
-    }
+    .iframe-pool iframe.active { display: block; }
 
-    /* Modal */
+    /* Modals */
     .modal-bg {
-      position: absolute; inset: 0;
-      background: rgba(0,0,0,0.55);
-      display: none; align-items: center; justify-content: center;
-      padding: 20px; z-index: 50;
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-bg.open { display: flex; }
     .modal {
-      width: 100%; max-width: 340px;
-      background: #fff; color: #111;
-      border-radius: 22px; padding: 18px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      width: 100%; max-width: 350px;
+      background: #182032; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 22px; padding: 18px; color: #fff;
     }
-    .modal h3 { margin: 0 0 12px; font-size: 17px; }
+    .modal h3 { margin: 0 0 12px; font-size: 16px; }
     .modal input {
-      width: 100%; padding: 10px 12px;
-      border: 1px solid #d1d5db; border-radius: 12px;
-      font-size: 14px; margin-bottom: 10px;
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.3);
+      color: #fff; font-size: 14px; margin-bottom: 10px; user-select: text;
     }
-    .modal-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .modal-actions-right { display: flex; gap: 8px; margin-left: auto; }
+    .presets {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .preset-box {
+      height: 54px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .btn {
-      border: none; padding: 9px 14px; border-radius: 12px;
-      font-size: 14px; font-weight: 600; cursor: pointer;
+      border: none; padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .btn-cancel { background: #f3f4f6; color: #374151; }
-    .btn-save { background: #0f766e; color: #fff; }
-    .btn-delete { background: #fee2e2; color: #b91c1c; display: none; }
+    .btn-cancel { background: rgba(255,255,255,0.12); color: #fff; }
+    .btn-save { background: #38bdf8; color: #082f49; }
+    .full-btn {
+      width: 100%; padding: 11px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="phone" id="phone">
-    <div class="status-bar">
-      <span id="clock">12:00</span>
-      <div class="status-right">
-        <button class="edit-toggle" id="editToggleBtn">編輯</button>
-        <div class="status-icons"><span>5G</span><span>88%</span></div>
+  <div class="wallpaper" id="wallpaper"></div>
+  <div class="wallpaper-dim"></div>
+
+  <div class="phone">
+    <div class="top-bar">
+      <div class="clock-widget">
+        <div class="big-time" id="bigTime">12:00</div>
+        <div class="small-date" id="smallDate">12 月 31 日 週四</div>
+      </div>
+      <div class="top-btns">
+        <button class="glass-pill" id="wpBtn">🖼️ 桌布</button>
+        <button class="glass-pill" id="editBtn">編輯</button>
       </div>
     </div>
 
-    <div class="home" id="appGrid"></div>
+    <div class="grid" id="appGrid"></div>
 
-    <div class="page-dots" id="pageDots"></div>
+    <div class="dock">
+      <button class="dock-btn" id="dockAddBtn">
+        <div class="dock-ico">➕</div>
+        <span>新增 App</span>
+      </button>
+      <button class="dock-btn" id="dockMusicBtn">
+        <div class="dock-ico">🎵</div>
+        <span>背景音樂</span>
+      </button>
+      <button class="dock-btn" id="dockWpBtn">
+        <div class="dock-ico">🎨</div>
+        <span>換桌布</span>
+      </button>
+    </div>
+  </div>
 
-    <div class="dock" id="dock"></div>
+  <!-- App Viewer Window -->
+  <div class="app-window" id="appWindow">
+    <div class="win-bar">
+      <button class="win-btn" id="homeBtn">‹ 主畫面</button>
+      <span id="winTitle">App</span>
+      <button class="win-btn" id="extBtn">↗ 瀏覽器</button>
+    </div>
+    <div class="iframe-pool" id="iframePool"></div>
+  </div>
 
-    <div class="viewer" id="viewer">
-      <div class="viewer-header">
-        <button class="back-btn" id="closeViewerBtn">‹ 主畫面</button>
-        <span id="viewerTitle">App</span>
-        <a id="openExternal" href="#" target="_blank" style="font-size:12px;color:#64748b;text-decoration:none;">↗ 瀏覽器</a>
+  <!-- Wallpaper Modal -->
+  <div class="modal-bg" id="wpModal">
+    <div class="modal">
+      <h3>更換手機桌布</h3>
+      <div class="presets">
+        <div class="preset-box" style="background:linear-gradient(160deg,#0f172a,#1e293b,#090d16)" data-bg="linear-gradient(160deg,#0f172a,#1e293b,#090d16)"></div>
+        <div class="preset-box" style="background:linear-gradient(160deg,#3b1d4a,#7c2d50,#1e1b2e)" data-bg="linear-gradient(160deg,#3b1d4a,#7c2d50,#1e1b2e)"></div>
+        <div class="preset-box" style="background:linear-gradient(160deg,#134e4a,#0f766e,#042f2e)" data-bg="linear-gradient(160deg,#134e4a,#0f766e,#042f2e)"></div>
+        <div class="preset-box" style="background:linear-gradient(160deg,#432818,#99582a,#28170d)" data-bg="linear-gradient(160deg,#432818,#99582a,#28170d)"></div>
       </div>
-      <div class="frames-wrap" id="framesWrap"></div>
-    </div>
-
-    <div class="home-bar-wrap" id="homeBar">
-      <div class="home-bar"></div>
-    </div>
-
-    <div class="modal-bg" id="appModal">
-      <div class="modal">
-        <h3 id="modalTitle">新增自創 App</h3>
-        <input type="text" id="appNameInput" placeholder="App 名稱（例如：單字卡）" />
-        <input type="url" id="appUrlInput" placeholder="GitHub Pages 網址 (https://...)" />
-        <div class="modal-row">
-          <input type="text" id="appEmojiInput" placeholder="Emoji 或單字" value="🚀" style="width:110px;margin:0;text-align:center;" />
-          <input type="color" id="appColorInput" value="#0f766e" style="flex:1;height:40px;padding:2px;margin:0;" />
-        </div>
-        <div class="modal-actions">
-          <button class="btn btn-delete" id="deleteInModalBtn">刪除</button>
-          <div class="modal-actions-right">
-            <button class="btn btn-cancel" id="cancelModalBtn">取消</button>
-            <button class="btn btn-save" id="saveModalBtn">安裝到桌面</button>
-          </div>
-        </div>
+      <button class="full-btn" id="pickPhotoBtn">📷 從相簿選照片當桌布</button>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" id="closeWpBtn">完成</button>
       </div>
     </div>
   </div>
 
+  <!-- Add App Modal -->
+  <div class="modal-bg" id="addModal">
+    <div class="modal">
+      <h3>新增網頁 App 到桌面</h3>
+      <input type="text" id="newAppIcon" placeholder="圖示 Emoji（例如：🔮 或 🎧）" maxlength="4" />
+      <input type="text" id="newAppName" placeholder="App 名稱（例如：天天動聽）" />
+      <input type="url" id="newAppUrl" placeholder="網址（https://...）" />
+      <div class="modal-actions">
+        <button class="btn btn-cancel" id="cancelAddBtn">取消</button>
+        <button class="btn btn-save" id="saveAddBtn">加到桌面</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="photoInput" accept="image/*" hidden />
+
   <script>
-    const PAGE_SIZE = 12;
     const DEFAULT_APPS = [
-      {
-        name: "SpeakLocal",
-        emoji: "💬",
-        color: "#0f766e",
-        url: "https://ann5656456-svg.github.io/speaklocal/"
-      }
+      { id: "music", name: "天天動聽", icon: "🎵", url: "https://ann5656456-svg.github.io/myspotify/", bg: "linear-gradient(135deg,#0284c7,#38bdf8)" },
+      { id: "blessing", name: "暖心小語", icon: "🌤️", url: "https://ann5656456-svg.github.io/blessing/", bg: "linear-gradient(135deg,#e07a5f,#f2a65a)" },
+      { id: "clock", name: "靜鐘", icon: "🕰️", url: "https://ann5656456-svg.github.io/quiet-clock/", bg: "linear-gradient(135deg,#1e293b,#475569)" }
     ];
 
     let apps = JSON.parse(localStorage.getItem("myos_apps") || "null") || DEFAULT_APPS;
     let isEditing = false;
-    let currentPage = 0;
-    let editingIndex = null;
+    let activeApp = null;
 
-    // Keep-alive iframe cache keyed by URL
-    const frameMap = {};
-
-    const phone = document.getElementById("phone");
-    const editToggleBtn = document.getElementById("editToggleBtn");
+    const wallpaper = document.getElementById("wallpaper");
     const appGrid = document.getElementById("appGrid");
-    const pageDots = document.getElementById("pageDots");
-    const dock = document.getElementById("dock");
-    const viewer = document.getElementById("viewer");
-    const framesWrap = document.getElementById("framesWrap");
-    const viewerTitle = document.getElementById("viewerTitle");
-    const openExternal = document.getElementById("openExternal");
+    const appWindow = document.getElementById("appWindow");
+    const iframePool = document.getElementById("iframePool");
+    const winTitle = document.getElementById("winTitle");
 
-    const appModal = document.getElementById("appModal");
-    const modalTitle = document.getElementById("modalTitle");
-    const appNameInput = document.getElementById("appNameInput");
-    const appUrlInput = document.getElementById("appUrlInput");
-    const appEmojiInput = document.getElementById("appEmojiInput");
-    const appColorInput = document.getElementById("appColorInput");
-    const deleteInModalBtn = document.getElementById("deleteInModalBtn");
-    const saveModalBtn = document.getElementById("saveModalBtn");
-
+    // Clock
     function updateClock() {
       const now = new Date();
-      const h = String(now.getHours()).padStart(2, "0");
-      const m = String(now.getMinutes()).padStart(2, "0");
-      document.getElementById("clock").textContent = `${h}:${m}`;
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("bigTime").textContent = `${hh}:${mm}`;
+      const days = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      document.getElementById("smallDate").textContent = `${now.getMonth() + 1} 月 ${now.getDate()} 日 ${days[now.getDay()]}`;
     }
     updateClock();
-    setInterval(updateClock, 15000);
+    setInterval(updateClock, 5000);
 
-    function saveApps() {
-      localStorage.setItem("myos_apps", JSON.stringify(apps));
+    // Wallpaper persistence
+    function applyWallpaper(val) {
+      if (!val) return;
+      if (val.startsWith("data:image")) {
+        wallpaper.style.backgroundImage = `url(${val})`;
+      } else {
+        wallpaper.style.backgroundImage = "none";
+        wallpaper.style.background = val;
+      }
+      try { localStorage.setItem("myos_wp", val); } catch (e) {}
+    }
+    const savedWp = localStorage.getItem("myos_wp");
+    if (savedWp) applyWallpaper(savedWp);
+
+    // Render Apps
+    function renderApps() {
+      appGrid.innerHTML = "";
+      appGrid.classList.toggle("editing", isEditing);
+      apps.forEach(app => {
+        const el = document.createElement("div");
+        el.className = "app-item";
+        el.innerHTML = `
+          <div class="del-badge">✕</div>
+          <div class="app-icon" style="${app.bg ? `background:${app.bg}` : ""}">${app.icon || "📱"}</div>
+          <div class="app-name">${app.name}</div>
+        `;
+        el.querySelector(".del-badge").onclick = (e) => {
+          e.stopPropagation();
+          apps = apps.filter(a => a.id !== app.id);
+          localStorage.setItem("myos_apps", JSON.stringify(apps));
+          renderApps();
+        };
+        el.onclick = () => {
+          if (isEditing) return;
+          openApp(app);
+        };
+        appGrid.appendChild(el);
+      });
     }
 
     function openApp(app) {
-      if (isEditing) return;
-      viewerTitle.textContent = app.name;
-      openExternal.href = app.url;
+      activeApp = app;
+      winTitle.textContent = app.name;
+      appWindow.classList.add("open");
 
-      // Hide all existing frames without unloading them (keeps music playing!)
-      Object.values(frameMap).forEach(f => f.classList.remove("active"));
-
-      // Reuse existing iframe or create a new one
-      let frame = frameMap[app.url];
+      Array.from(iframePool.children).forEach(f => f.classList.remove("active"));
+      let frame = document.getElementById("frame_" + app.id);
       if (!frame) {
         frame = document.createElement("iframe");
-        frame.className = "app-frame";
-        frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+        frame.id = "frame_" + app.id;
         frame.src = app.url;
-        framesWrap.appendChild(frame);
-        frameMap[app.url] = frame;
+        frame.allow = "autoplay; encrypted-media";
+        iframePool.appendChild(frame);
       }
-
       frame.classList.add("active");
-      viewer.classList.add("open");
     }
 
-    function closeApp() {
-      // Only slide the viewer down; keep iframes alive in background
-      viewer.classList.remove("open");
-    }
+    document.getElementById("homeBtn").onclick = () => {
+      appWindow.classList.remove("open");
+    };
+    document.getElementById("extBtn").onclick = () => {
+      if (activeApp) window.open(activeApp.url, "_blank");
+    };
 
-    function openAddModal() {
-      editingIndex = null;
-      modalTitle.textContent = "新增自創 App";
-      saveModalBtn.textContent = "安裝到桌面";
-      deleteInModalBtn.style.display = "none";
-      appNameInput.value = "";
-      appUrlInput.value = "";
-      appEmojiInput.value = "🚀";
-      appColorInput.value = "#0f766e";
-      appModal.classList.add("open");
-    }
-
-    function openEditModal(idx) {
-      editingIndex = idx;
-      const app = apps[idx];
-      modalTitle.textContent = "編輯 App";
-      saveModalBtn.textContent = "儲存變更";
-      deleteInModalBtn.style.display = "inline-block";
-      appNameInput.value = app.name;
-      appUrlInput.value = app.url;
-      appEmojiInput.value = app.emoji;
-      appColorInput.value = app.color;
-      appModal.classList.add("open");
-    }
-
-    function deleteApp(idx) {
-      const removed = apps[idx];
-      if (!confirm(`確定要刪除「${removed.name}」嗎？`)) return;
-      if (frameMap[removed.url]) {
-        frameMap[removed.url].remove();
-        delete frameMap[removed.url];
-      }
-      apps.splice(idx, 1);
-      saveApps();
-      const totalPages = Math.max(1, Math.ceil((apps.length + 1) / PAGE_SIZE));
-      if (currentPage >= totalPages) currentPage = totalPages - 1;
-      render();
-    }
-
-    function moveApp(idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= apps.length) return;
-      const temp = apps[idx];
-      apps[idx] = apps[target];
-      apps[target] = temp;
-      saveApps();
-      currentPage = Math.floor(target / PAGE_SIZE);
-      render();
-    }
-
-    function render() {
-      phone.classList.toggle("editing", isEditing);
-      editToggleBtn.classList.toggle("active", isEditing);
-      editToggleBtn.textContent = isEditing ? "完成" : "編輯";
-
-      appGrid.innerHTML = "";
-      dock.innerHTML = "";
-      pageDots.innerHTML = "";
-
-      const totalPages = Math.max(1, Math.ceil((apps.length + 1) / PAGE_SIZE));
-      if (currentPage >= totalPages) currentPage = totalPages - 1;
-
-      const start = currentPage * PAGE_SIZE;
-      const end = start + PAGE_SIZE;
-      const pageApps = apps.slice(start, end);
-
-      pageApps.forEach((app, localIdx) => {
-        const idx = start + localIdx;
-        const item = document.createElement("div");
-        item.className = "app-item movable";
-
-        const delBtn = document.createElement("button");
-        delBtn.className = "delete-badge";
-        delBtn.textContent = "×";
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          deleteApp(idx);
-        };
-
-        const icon = document.createElement("div");
-        icon.className = "app-icon";
-        icon.style.background = app.color;
-        icon.textContent = app.emoji;
-
-        const name = document.createElement("div");
-        name.className = "app-name";
-        name.textContent = app.name;
-
-        const moveWrap = document.createElement("div");
-        moveWrap.className = "move-controls";
-
-        const leftBtn = document.createElement("button");
-        leftBtn.className = "move-btn";
-        leftBtn.textContent = "←";
-        leftBtn.disabled = idx === 0;
-        leftBtn.onclick = (e) => {
-          e.stopPropagation();
-          moveApp(idx, -1);
-        };
-
-        const rightBtn = document.createElement("button");
-        rightBtn.className = "move-btn";
-        rightBtn.textContent = "→";
-        rightBtn.disabled = idx === apps.length - 1;
-        rightBtn.onclick = (e) => {
-          e.stopPropagation();
-          moveApp(idx, 1);
-        };
-
-        moveWrap.appendChild(leftBtn);
-        moveWrap.appendChild(rightBtn);
-
-        item.appendChild(delBtn);
-        item.appendChild(icon);
-        item.appendChild(name);
-        item.appendChild(moveWrap);
-
-        item.onclick = () => {
-          if (isEditing) {
-            openEditModal(idx);
-          } else {
-            openApp(app);
-          }
-        };
-
-        appGrid.appendChild(item);
-      });
-
-      if (currentPage === totalPages - 1 && !isEditing) {
-        const addItem = document.createElement("div");
-        addItem.className = "app-item";
-        addItem.innerHTML = `
-          <div class="app-icon add-icon">＋</div>
-          <div class="app-name">新增 App</div>
-        `;
-        addItem.onclick = openAddModal;
-        appGrid.appendChild(addItem);
-      }
-
-      if (totalPages > 1) {
-        for (let p = 0; p < totalPages; p++) {
-          const dot = document.createElement("div");
-          dot.className = "dot" + (p === currentPage ? " active" : "");
-          dot.onclick = () => {
-            currentPage = p;
-            render();
-          };
-          pageDots.appendChild(dot);
-        }
-      }
-
-      apps.slice(0, 3).forEach((app) => {
-        const dItem = document.createElement("div");
-        dItem.className = "app-item";
-        dItem.innerHTML = `<div class="app-icon" style="background:${app.color}">${app.emoji}</div>`;
-        dItem.onclick = () => openApp(app);
-        dock.appendChild(dItem);
-      });
-    }
-
-    editToggleBtn.onclick = () => {
+    document.getElementById("editBtn").onclick = (e) => {
       isEditing = !isEditing;
-      render();
+      e.target.textContent = isEditing ? "完成" : "編輯";
+      renderApps();
     };
 
-    document.getElementById("closeViewerBtn").onclick = closeApp;
-    document.getElementById("homeBar").onclick = closeApp;
-    document.getElementById("cancelModalBtn").onclick = () => appModal.classList.remove("open");
+    // Wallpaper Modal
+    const wpModal = document.getElementById("wpModal");
+    document.getElementById("wpBtn").onclick = () => wpModal.classList.add("open");
+    document.getElementById("dockWpBtn").onclick = () => wpModal.classList.add("open");
+    document.getElementById("closeWpBtn").onclick = () => wpModal.classList.remove("open");
 
-    deleteInModalBtn.onclick = () => {
-      if (editingIndex === null) return;
-      deleteApp(editingIndex);
-      appModal.classList.remove("open");
+    document.querySelectorAll(".preset-box").forEach(box => {
+      box.onclick = () => applyWallpaper(box.dataset.bg);
+    });
+
+    const photoInput = document.getElementById("photoInput");
+    document.getElementById("pickPhotoBtn").onclick = () => photoInput.click();
+    photoInput.onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 1080;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          applyWallpaper(dataUrl);
+          wpModal.classList.remove("open");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      photoInput.value = "";
     };
 
-    saveModalBtn.onclick = () => {
-      const name = appNameInput.value.trim();
-      const url = appUrlInput.value.trim();
-      const emoji = appEmojiInput.value.trim() || "📱";
-      const color = appColorInput.value;
+    // Add App Modal
+    const addModal = document.getElementById("addModal");
+    document.getElementById("dockAddBtn").onclick = () => addModal.classList.add("open");
+    document.getElementById("cancelAddBtn").onclick = () => addModal.classList.remove("open");
+    document.getElementById("saveAddBtn").onclick = () => {
+      const icon = document.getElementById("newAppIcon").value.trim() || "📱";
+      const name = document.getElementById("newAppName").value.trim();
+      let url = document.getElementById("newAppUrl").value.trim();
       if (!name || !url) return;
-
-      if (editingIndex !== null) {
-        const oldUrl = apps[editingIndex].url;
-        if (oldUrl !== url && frameMap[oldUrl]) {
-          frameMap[oldUrl].remove();
-          delete frameMap[oldUrl];
-        }
-        apps[editingIndex] = { name, url, emoji, color };
-      } else {
-        apps.push({ name, url, emoji, color });
-      }
-      saveApps();
-      appModal.classList.remove("open");
-      render();
+      if (!url.startsWith("http")) url = "https://" + url;
+      apps.push({ id: "app_" + Date.now(), name, icon, url });
+      localStorage.setItem("myos_apps", JSON.stringify(apps));
+      document.getElementById("newAppIcon").value = "";
+      document.getElementById("newAppName").value = "";
+      document.getElementById("newAppUrl").value = "";
+      addModal.classList.remove("open");
+      renderApps();
     };
 
-    render();
+    // Dock Quick Music
+    document.getElementById("dockMusicBtn").onclick = () => {
+      const m = apps.find(a => a.id === "music") || apps[0];
+      if (m) openApp(m);
+    };
+
+    renderApps();
   </script>
 </body>
 </html>
