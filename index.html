@@ -195,7 +195,7 @@
       background: rgba(255,255,255,0.85);
     }
 
-    /* App Viewer Overlay */
+    /* App Viewer Overlay (Multi-iframe Keep Alive) */
     .viewer {
       position: absolute; inset: 0;
       background: #fff;
@@ -212,14 +212,34 @@
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 12px;
       color: #0f172a; font-size: 14px; font-weight: 600;
+      flex-shrink: 0;
     }
     .back-btn {
       border: none; background: transparent;
       color: #0f766e; font-size: 14px; font-weight: 700;
       cursor: pointer; padding: 6px 8px;
     }
-    .viewer iframe {
-      flex: 1; border: none; width: 100%; height: 100%;
+    .frames-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #fff;
+    }
+    .app-frame {
+      position: absolute;
+      inset: 0;
+      border: none;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .app-frame.active {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 2;
     }
 
     /* Modal */
@@ -276,7 +296,7 @@
         <span id="viewerTitle">App</span>
         <a id="openExternal" href="#" target="_blank" style="font-size:12px;color:#64748b;text-decoration:none;">↗ 瀏覽器</a>
       </div>
-      <iframe id="appFrame" src="about:blank"></iframe>
+      <div class="frames-wrap" id="framesWrap"></div>
     </div>
 
     <div class="home-bar-wrap" id="homeBar">
@@ -319,13 +339,16 @@
     let currentPage = 0;
     let editingIndex = null;
 
+    // Keep-alive iframe cache keyed by URL
+    const frameMap = {};
+
     const phone = document.getElementById("phone");
     const editToggleBtn = document.getElementById("editToggleBtn");
     const appGrid = document.getElementById("appGrid");
     const pageDots = document.getElementById("pageDots");
     const dock = document.getElementById("dock");
     const viewer = document.getElementById("viewer");
-    const appFrame = document.getElementById("appFrame");
+    const framesWrap = document.getElementById("framesWrap");
     const viewerTitle = document.getElementById("viewerTitle");
     const openExternal = document.getElementById("openExternal");
 
@@ -355,13 +378,28 @@
       if (isEditing) return;
       viewerTitle.textContent = app.name;
       openExternal.href = app.url;
-      appFrame.src = app.url;
+
+      // Hide all existing frames without unloading them (keeps music playing!)
+      Object.values(frameMap).forEach(f => f.classList.remove("active"));
+
+      // Reuse existing iframe or create a new one
+      let frame = frameMap[app.url];
+      if (!frame) {
+        frame = document.createElement("iframe");
+        frame.className = "app-frame";
+        frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+        frame.src = app.url;
+        framesWrap.appendChild(frame);
+        frameMap[app.url] = frame;
+      }
+
+      frame.classList.add("active");
       viewer.classList.add("open");
     }
 
     function closeApp() {
+      // Only slide the viewer down; keep iframes alive in background
       viewer.classList.remove("open");
-      setTimeout(() => { appFrame.src = "about:blank"; }, 280);
     }
 
     function openAddModal() {
@@ -390,7 +428,12 @@
     }
 
     function deleteApp(idx) {
-      if (!confirm(`確定要刪除「${apps[idx].name}」嗎？`)) return;
+      const removed = apps[idx];
+      if (!confirm(`確定要刪除「${removed.name}」嗎？`)) return;
+      if (frameMap[removed.url]) {
+        frameMap[removed.url].remove();
+        delete frameMap[removed.url];
+      }
       apps.splice(idx, 1);
       saveApps();
       const totalPages = Math.max(1, Math.ceil((apps.length + 1) / PAGE_SIZE));
@@ -487,7 +530,6 @@
         appGrid.appendChild(item);
       });
 
-      // Add button appears on the last page
       if (currentPage === totalPages - 1 && !isEditing) {
         const addItem = document.createElement("div");
         addItem.className = "app-item";
@@ -499,7 +541,6 @@
         appGrid.appendChild(addItem);
       }
 
-      // Page dots (only show if more than 1 page)
       if (totalPages > 1) {
         for (let p = 0; p < totalPages; p++) {
           const dot = document.createElement("div");
@@ -512,7 +553,6 @@
         }
       }
 
-      // First 3 apps appear in dock
       apps.slice(0, 3).forEach((app) => {
         const dItem = document.createElement("div");
         dItem.className = "app-item";
@@ -545,6 +585,11 @@
       if (!name || !url) return;
 
       if (editingIndex !== null) {
+        const oldUrl = apps[editingIndex].url;
+        if (oldUrl !== url && frameMap[oldUrl]) {
+          frameMap[oldUrl].remove();
+          delete frameMap[oldUrl];
+        }
         apps[editingIndex] = { name, url, emoji, color };
       } else {
         apps.push({ name, url, emoji, color });
