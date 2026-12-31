@@ -44,20 +44,38 @@
       font-size: 14px; font-weight: 600;
       z-index: 10;
     }
+    .status-right { display: flex; gap: 10px; align-items: center; }
     .status-icons { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+
+    .edit-toggle {
+      background: rgba(255,255,255,0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      font-size: 12px; font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .edit-toggle.active {
+      background: #fff;
+      color: #1d3557;
+    }
 
     /* Home Screen Grid */
     .home {
       flex: 1;
-      padding: 28px 22px 110px;
+      padding: 26px 22px 136px;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 22px 14px;
+      gap: 26px 14px;
       align-content: start;
       overflow-y: auto;
     }
 
     .app-item {
+      position: relative;
       display: flex; flex-direction: column; align-items: center; gap: 7px;
       cursor: pointer;
     }
@@ -78,12 +96,75 @@
       max-width: 72px;
     }
 
+    /* Edit Mode Jiggle & Controls */
+    @keyframes jiggle {
+      0% { transform: rotate(-1.5deg); }
+      50% { transform: rotate(1.5deg); }
+      100% { transform: rotate(-1.5deg); }
+    }
+    .editing .app-item.movable .app-icon {
+      animation: jiggle 0.28s infinite ease-in-out;
+    }
+    .delete-badge {
+      display: none;
+      position: absolute; top: -7px; right: 2px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.95);
+      color: #fff;
+      border: 2px solid #fff;
+      font-size: 13px; font-weight: 700;
+      line-height: 1;
+      place-items: center;
+      cursor: pointer;
+      z-index: 5;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .editing .app-item.movable .delete-badge { display: grid; }
+
+    .move-controls {
+      display: none;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .editing .app-item.movable .move-controls { display: flex; }
+    .move-btn {
+      width: 24px; height: 20px;
+      border-radius: 6px;
+      border: none;
+      background: rgba(255,255,255,0.28);
+      color: #fff;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .move-btn:disabled { opacity: 0.3; cursor: default; }
+
     /* Add Button */
     .add-icon {
       background: rgba(255,255,255,0.22);
       backdrop-filter: blur(10px);
       border: 1.5px dashed rgba(255,255,255,0.7);
       font-size: 28px;
+    }
+
+    /* Page Dots */
+    .page-dots {
+      position: absolute;
+      bottom: 112px; left: 0; right: 0;
+      display: flex; justify-content: center; gap: 8px;
+      z-index: 10;
+    }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.38);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dot.active {
+      background: #fff;
+      transform: scale(1.25);
     }
 
     /* Dock */
@@ -100,7 +181,7 @@
       z-index: 10;
     }
     .dock .app-item { gap: 0; }
-    .dock .app-name { display: none; }
+    .dock .app-name, .dock .delete-badge, .dock .move-controls { display: none !important; }
 
     /* Home Indicator */
     .home-bar-wrap {
@@ -162,23 +243,30 @@
       font-size: 14px; margin-bottom: 10px;
     }
     .modal-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .modal-actions-right { display: flex; gap: 8px; margin-left: auto; }
     .btn {
-      border: none; padding: 9px 16px; border-radius: 12px;
+      border: none; padding: 9px 14px; border-radius: 12px;
       font-size: 14px; font-weight: 600; cursor: pointer;
     }
     .btn-cancel { background: #f3f4f6; color: #374151; }
     .btn-save { background: #0f766e; color: #fff; }
+    .btn-delete { background: #fee2e2; color: #b91c1c; display: none; }
   </style>
 </head>
 <body>
-  <div class="phone">
+  <div class="phone" id="phone">
     <div class="status-bar">
       <span id="clock">12:00</span>
-      <div class="status-icons"><span>5G</span><span>88%</span></div>
+      <div class="status-right">
+        <button class="edit-toggle" id="editToggleBtn">編輯</button>
+        <div class="status-icons"><span>5G</span><span>88%</span></div>
+      </div>
     </div>
 
     <div class="home" id="appGrid"></div>
+
+    <div class="page-dots" id="pageDots"></div>
 
     <div class="dock" id="dock"></div>
 
@@ -195,24 +283,28 @@
       <div class="home-bar"></div>
     </div>
 
-    <div class="modal-bg" id="addModal">
+    <div class="modal-bg" id="appModal">
       <div class="modal">
-        <h3>新增自創 App</h3>
-        <input type="text" id="newName" placeholder="App 名稱（例如：單字卡）" />
-        <input type="url" id="newUrl" placeholder="GitHub Pages 網址 (https://...)" />
+        <h3 id="modalTitle">新增自創 App</h3>
+        <input type="text" id="appNameInput" placeholder="App 名稱（例如：單字卡）" />
+        <input type="url" id="appUrlInput" placeholder="GitHub Pages 網址 (https://...)" />
         <div class="modal-row">
-          <input type="text" id="newEmoji" placeholder="Emoji 圖示" value="🚀" style="width:100px;margin:0;text-align:center;" />
-          <input type="color" id="newColor" value="#0f766e" style="flex:1;height:40px;padding:2px;margin:0;" />
+          <input type="text" id="appEmojiInput" placeholder="Emoji 或單字" value="🚀" style="width:110px;margin:0;text-align:center;" />
+          <input type="color" id="appColorInput" value="#0f766e" style="flex:1;height:40px;padding:2px;margin:0;" />
         </div>
         <div class="modal-actions">
-          <button class="btn btn-cancel" id="cancelAdd">取消</button>
-          <button class="btn btn-save" id="saveAdd">安裝到桌面</button>
+          <button class="btn btn-delete" id="deleteInModalBtn">刪除</button>
+          <div class="modal-actions-right">
+            <button class="btn btn-cancel" id="cancelModalBtn">取消</button>
+            <button class="btn btn-save" id="saveModalBtn">安裝到桌面</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
+    const PAGE_SIZE = 12;
     const DEFAULT_APPS = [
       {
         name: "SpeakLocal",
@@ -223,13 +315,28 @@
     ];
 
     let apps = JSON.parse(localStorage.getItem("myos_apps") || "null") || DEFAULT_APPS;
+    let isEditing = false;
+    let currentPage = 0;
+    let editingIndex = null;
 
+    const phone = document.getElementById("phone");
+    const editToggleBtn = document.getElementById("editToggleBtn");
     const appGrid = document.getElementById("appGrid");
+    const pageDots = document.getElementById("pageDots");
     const dock = document.getElementById("dock");
     const viewer = document.getElementById("viewer");
     const appFrame = document.getElementById("appFrame");
     const viewerTitle = document.getElementById("viewerTitle");
     const openExternal = document.getElementById("openExternal");
+
+    const appModal = document.getElementById("appModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const appNameInput = document.getElementById("appNameInput");
+    const appUrlInput = document.getElementById("appUrlInput");
+    const appEmojiInput = document.getElementById("appEmojiInput");
+    const appColorInput = document.getElementById("appColorInput");
+    const deleteInModalBtn = document.getElementById("deleteInModalBtn");
+    const saveModalBtn = document.getElementById("saveModalBtn");
 
     function updateClock() {
       const now = new Date();
@@ -240,7 +347,12 @@
     updateClock();
     setInterval(updateClock, 15000);
 
+    function saveApps() {
+      localStorage.setItem("myos_apps", JSON.stringify(apps));
+    }
+
     function openApp(app) {
+      if (isEditing) return;
       viewerTitle.textContent = app.name;
       openExternal.href = app.url;
       appFrame.src = app.url;
@@ -252,55 +364,193 @@
       setTimeout(() => { appFrame.src = "about:blank"; }, 280);
     }
 
+    function openAddModal() {
+      editingIndex = null;
+      modalTitle.textContent = "新增自創 App";
+      saveModalBtn.textContent = "安裝到桌面";
+      deleteInModalBtn.style.display = "none";
+      appNameInput.value = "";
+      appUrlInput.value = "";
+      appEmojiInput.value = "🚀";
+      appColorInput.value = "#0f766e";
+      appModal.classList.add("open");
+    }
+
+    function openEditModal(idx) {
+      editingIndex = idx;
+      const app = apps[idx];
+      modalTitle.textContent = "編輯 App";
+      saveModalBtn.textContent = "儲存變更";
+      deleteInModalBtn.style.display = "inline-block";
+      appNameInput.value = app.name;
+      appUrlInput.value = app.url;
+      appEmojiInput.value = app.emoji;
+      appColorInput.value = app.color;
+      appModal.classList.add("open");
+    }
+
+    function deleteApp(idx) {
+      if (!confirm(`確定要刪除「${apps[idx].name}」嗎？`)) return;
+      apps.splice(idx, 1);
+      saveApps();
+      const totalPages = Math.max(1, Math.ceil((apps.length + 1) / PAGE_SIZE));
+      if (currentPage >= totalPages) currentPage = totalPages - 1;
+      render();
+    }
+
+    function moveApp(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= apps.length) return;
+      const temp = apps[idx];
+      apps[idx] = apps[target];
+      apps[target] = temp;
+      saveApps();
+      currentPage = Math.floor(target / PAGE_SIZE);
+      render();
+    }
+
     function render() {
+      phone.classList.toggle("editing", isEditing);
+      editToggleBtn.classList.toggle("active", isEditing);
+      editToggleBtn.textContent = isEditing ? "完成" : "編輯";
+
       appGrid.innerHTML = "";
       dock.innerHTML = "";
+      pageDots.innerHTML = "";
 
-      apps.forEach((app, idx) => {
+      const totalPages = Math.max(1, Math.ceil((apps.length + 1) / PAGE_SIZE));
+      if (currentPage >= totalPages) currentPage = totalPages - 1;
+
+      const start = currentPage * PAGE_SIZE;
+      const end = start + PAGE_SIZE;
+      const pageApps = apps.slice(start, end);
+
+      pageApps.forEach((app, localIdx) => {
+        const idx = start + localIdx;
         const item = document.createElement("div");
-        item.className = "app-item";
-        item.innerHTML = `
-          <div class="app-icon" style="background:${app.color}">${app.emoji}</div>
-          <div class="app-name">${app.name}</div>
-        `;
-        item.onclick = () => openApp(app);
-        appGrid.appendChild(item);
+        item.className = "app-item movable";
 
-        // First 3 apps also appear in dock
-        if (idx < 3) {
-          const dItem = item.cloneNode(true);
-          dItem.onclick = () => openApp(app);
-          dock.appendChild(dItem);
-        }
+        const delBtn = document.createElement("button");
+        delBtn.className = "delete-badge";
+        delBtn.textContent = "×";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          deleteApp(idx);
+        };
+
+        const icon = document.createElement("div");
+        icon.className = "app-icon";
+        icon.style.background = app.color;
+        icon.textContent = app.emoji;
+
+        const name = document.createElement("div");
+        name.className = "app-name";
+        name.textContent = app.name;
+
+        const moveWrap = document.createElement("div");
+        moveWrap.className = "move-controls";
+
+        const leftBtn = document.createElement("button");
+        leftBtn.className = "move-btn";
+        leftBtn.textContent = "←";
+        leftBtn.disabled = idx === 0;
+        leftBtn.onclick = (e) => {
+          e.stopPropagation();
+          moveApp(idx, -1);
+        };
+
+        const rightBtn = document.createElement("button");
+        rightBtn.className = "move-btn";
+        rightBtn.textContent = "→";
+        rightBtn.disabled = idx === apps.length - 1;
+        rightBtn.onclick = (e) => {
+          e.stopPropagation();
+          moveApp(idx, 1);
+        };
+
+        moveWrap.appendChild(leftBtn);
+        moveWrap.appendChild(rightBtn);
+
+        item.appendChild(delBtn);
+        item.appendChild(icon);
+        item.appendChild(name);
+        item.appendChild(moveWrap);
+
+        item.onclick = () => {
+          if (isEditing) {
+            openEditModal(idx);
+          } else {
+            openApp(app);
+          }
+        };
+
+        appGrid.appendChild(item);
       });
 
-      // Add button
-      const addItem = document.createElement("div");
-      addItem.className = "app-item";
-      addItem.innerHTML = `
-        <div class="app-icon add-icon">＋</div>
-        <div class="app-name">新增 App</div>
-      `;
-      addItem.onclick = () => document.getElementById("addModal").classList.add("open");
-      appGrid.appendChild(addItem);
+      // Add button appears on the last page
+      if (currentPage === totalPages - 1 && !isEditing) {
+        const addItem = document.createElement("div");
+        addItem.className = "app-item";
+        addItem.innerHTML = `
+          <div class="app-icon add-icon">＋</div>
+          <div class="app-name">新增 App</div>
+        `;
+        addItem.onclick = openAddModal;
+        appGrid.appendChild(addItem);
+      }
+
+      // Page dots (only show if more than 1 page)
+      if (totalPages > 1) {
+        for (let p = 0; p < totalPages; p++) {
+          const dot = document.createElement("div");
+          dot.className = "dot" + (p === currentPage ? " active" : "");
+          dot.onclick = () => {
+            currentPage = p;
+            render();
+          };
+          pageDots.appendChild(dot);
+        }
+      }
+
+      // First 3 apps appear in dock
+      apps.slice(0, 3).forEach((app) => {
+        const dItem = document.createElement("div");
+        dItem.className = "app-item";
+        dItem.innerHTML = `<div class="app-icon" style="background:${app.color}">${app.emoji}</div>`;
+        dItem.onclick = () => openApp(app);
+        dock.appendChild(dItem);
+      });
     }
+
+    editToggleBtn.onclick = () => {
+      isEditing = !isEditing;
+      render();
+    };
 
     document.getElementById("closeViewerBtn").onclick = closeApp;
     document.getElementById("homeBar").onclick = closeApp;
-    document.getElementById("cancelAdd").onclick = () => document.getElementById("addModal").classList.remove("open");
+    document.getElementById("cancelModalBtn").onclick = () => appModal.classList.remove("open");
 
-    document.getElementById("saveAdd").onclick = () => {
-      const name = document.getElementById("newName").value.trim();
-      const url = document.getElementById("newUrl").value.trim();
-      const emoji = document.getElementById("newEmoji").value.trim() || "📱";
-      const color = document.getElementById("newColor").value;
+    deleteInModalBtn.onclick = () => {
+      if (editingIndex === null) return;
+      deleteApp(editingIndex);
+      appModal.classList.remove("open");
+    };
+
+    saveModalBtn.onclick = () => {
+      const name = appNameInput.value.trim();
+      const url = appUrlInput.value.trim();
+      const emoji = appEmojiInput.value.trim() || "📱";
+      const color = appColorInput.value;
       if (!name || !url) return;
 
-      apps.push({ name, url, emoji, color });
-      localStorage.setItem("myos_apps", JSON.stringify(apps));
-      document.getElementById("newName").value = "";
-      document.getElementById("newUrl").value = "";
-      document.getElementById("addModal").classList.remove("open");
+      if (editingIndex !== null) {
+        apps[editingIndex] = { name, url, emoji, color };
+      } else {
+        apps.push({ name, url, emoji, color });
+      }
+      saveApps();
+      appModal.classList.remove("open");
       render();
     };
 
